@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" role="img" aria-label="Almacén Ariqueños">
+  <!-- logo provisorio: el local con el toldo a rayas. Lo cambio cuando la dueña tenga el suyo -->
+  <!-- toldo -->
+  <path d="M22 62 L40 30 H160 L178 62 Z" fill="#d62828"/>
+  <path d="M60 30 H80 L76 62 H52 Z M100 30 H120 L124 62 H100 Z M140 30 H160 L178 62 H148 Z" fill="#fff7e6"/>
+  <path d="M22 62 h26 a13 13 0 0 1 -26 0 Z" fill="#d62828"/>
+  <path d="M48 62 h26 a13 13 0 0 1 -26 0 Z" fill="#fff7e6"/>
+  <path d="M74 62 h26 a13 13 0 0 1 -26 0 Z" fill="#d62828"/>
+  <path d="M100 62 h26 a13 13 0 0 1 -26 0 Z" fill="#fff7e6"/>
+  <path d="M126 62 h26 a13 13 0 0 1 -26 0 Z" fill="#d62828"/>
+  <path d="M152 62 h26 a13 13 0 0 1 -26 0 Z" fill="#fff7e6"/>
+  <path d="M22 62 h156" stroke="#16325c" stroke-width="3"/>
+  <!-- local -->
+  <rect x="30" y="75" width="140" height="70" rx="4" fill="#16325c"/>
+  <rect x="42" y="88" width="50" height="40" rx="3" fill="#ffe08a"/>
+  <path d="M67 88 v40 M42 108 h50" stroke="#16325c" stroke-width="3"/>
+  <rect x="106" y="88" width="52" height="57" rx="3" fill="#f7b801"/>
+  <circle cx="148" cy="118" r="3.5" fill="#16325c"/>
+  <!-- nombre -->
+  <text x="100" y="178" text-anchor="middle" font-family="'Bricolage Grotesque', 'Arial Black', sans-serif" font-weight="800" font-size="30" letter-spacing="1" fill="#16325c">ALMACÉN</text>
+  <text x="100" y="208" text-anchor="middle" font-family="'Bricolage Grotesque', 'Arial Black', sans-serif" font-weight="800" font-size="27" fill="#d62828">Ariqueños</text>
+</svg>
