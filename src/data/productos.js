@@ -1,5 +1,5 @@
 // Los productos de verdad salen de la planilla de Google (ver data/hoja.js).
-// Este archivo queda de respaldo: se usa si no hay VITE_SHEET_ID o si la planilla no responde.
+// Este archivo queda de respaldo: se usa si el catálogo no responde.
 // Por ahora son productos de ejemplo de un minimarket, con precios de referencia:
 // los cambio por los reales del almacén cuando tenga la planilla lista.
 //

@@ -6,13 +6,13 @@ Catálogo web con pedido por WhatsApp para un almacén y minimarket de barrio. E
 
 - Catálogo con buscador, filtro por categoría y cinta de ofertas.
 - Carrito que arma el pedido y lo envía por WhatsApp, con costo de despacho según sector.
-- Los productos se leen en vivo desde una planilla de Google Sheets.
+- Los productos se leen en vivo desde el catálogo del Worker [trabajador](https://github.com/ManuelMiri/trabajador) (`GET /catalogo`).
 - Link discreto en el pie a la caja del trabajador (`/caja`), solo para el equipo.
 
 ## Stack
 
 - **Frontend:** React 19 + Vite, componentes animados de [React Bits](https://reactbits.dev/).
-- **Datos:** Google Sheets como base de datos liviana, leída con el endpoint `gviz` (sin backend ni API key).
+- **Datos:** Google Sheets como base de datos liviana. La planilla es privada: la página solo recibe los datos públicos de los productos a través del Worker.
 - **Precios y stock:** se cambian por Telegram con el Worker [trabajador](https://github.com/ManuelMiri/trabajador), que escribe en la misma planilla.
 - **Deploy:** GitHub Actions → GitHub Pages.
 
@@ -36,7 +36,7 @@ Hoja **Productos**, con las columnas en este orden (A a L):
 - **¿Hay hoy?:** `Sí` o `No`. Con `No` la tarjeta sale como "Agotado".
 - **Foto:** link de Google Drive (compartido con "cualquiera con el enlace"), link directo a una imagen o id de Unsplash. Vacía muestra el emoji.
 
-La planilla tiene que estar compartida como "Cualquier persona con el enlace puede ver".
+⚠️ La planilla va **privada**, nunca con "Cualquier persona con el enlace": ahí están también las ventas, los costos y los fiados. La página lee el catálogo del trabajador, que se prende con `catalogo | Sí` en la hoja **Config**.
 
 ## Correr en local
 
@@ -45,14 +45,14 @@ npm install
 npm run dev
 ```
 
-Sin `VITE_SHEET_ID` en el `.env`, la página usa los productos de respaldo de `src/data/productos.js`.
+Lee el catálogo del negocio. Con `VITE_CATALOGO_URL` en el `.env` se puede apuntar a otro; si no responde, usa los productos de respaldo de `src/data/productos.js`.
 
 ## Publicar
 
 Cada push a `main` arma y publica la página con GitHub Actions. Una sola vez:
 
 1. *Settings → Pages → Source:* **GitHub Actions**.
-2. *Settings → Secrets and variables → Actions → Variables:* crear `VITE_SHEET_ID` con el ID de la planilla.
+2. En `src/data/hoja.js`, poner en `URL_CATALOGO` la dirección del Worker del negocio.
 
 ## Estructura
 
@@ -60,7 +60,7 @@ Cada push a `main` arma y publica la página con GitHub Actions. Una sola vez:
 src/
   data/tienda.js      datos del negocio
   data/productos.js   productos de respaldo
-  data/hoja.js        lectura de la planilla, caché y respaldo
+  data/hoja.js        lectura del catálogo, caché y respaldo
   components/         tarjetas, carrito, fotos
 .github/workflows/    deploy automático
 ```
