@@ -88,16 +88,25 @@ export default function ProductoCard({ producto, cantidad, onCambiar }) {
       {borde}
       <Foto producto={producto} w={120} className="reverso__foto" />
       <h3 className="producto__nombre">{nombre}</h3>
-      <p className="reverso__texto">{descripcion}</p>
+      {/* muestro solo lo que esté escrito en la planilla, así no quedan títulos sin nada debajo.
+          Si no hay ningún texto, dejo una frase para que el reverso no salga vacío */}
+      {descripcion && <p className="reverso__texto">{descripcion}</p>}
+      {!descripcion && !idealPara && !guardar && (
+        <p className="reverso__texto">¿Quieres saber más? Pregúntanos por WhatsApp.</p>
+      )}
       <dl className="reverso__datos">
-        <div>
-          <dt>Ideal para</dt>
-          <dd>{idealPara}</dd>
-        </div>
-        <div>
-          <dt>Cómo guardarlo</dt>
-          <dd>{guardar}</dd>
-        </div>
+        {idealPara && (
+          <div>
+            <dt>Ideal para</dt>
+            <dd>{idealPara}</dd>
+          </div>
+        )}
+        {guardar && (
+          <div>
+            <dt>Cómo guardarlo</dt>
+            <dd>{guardar}</dd>
+          </div>
+        )}
       </dl>
       <span className="reverso__volver">↻ Toca para volver</span>
     </div>
