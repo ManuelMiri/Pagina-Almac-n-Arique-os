@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ilustracionDe } from '../data/ilustraciones';
 
 // Armo el link de la foto. En la columna Foto de la planilla puede venir:
 //  - un id de Unsplash ("photo-1582..."): le pido el ancho justo (w) para no bajar una foto gigante
@@ -13,13 +14,28 @@ export const fotoUrl = (foto, w = 400) => {
   return `https://images.unsplash.com/${f}?w=${w}&q=70&auto=format&fit=crop`;
 };
 
-// Foto del producto. Si por algo no carga (sin internet, la sacaron de Unsplash, etc.)
-// muestro el emoji, así la tarjeta nunca queda con un cuadro roto
+// Foto del producto. Si no tiene o no carga (sin internet, la sacaron de Unsplash, etc.)
+// paso a la ilustración del producto, y si tampoco hay, al emoji. Así la tarjeta nunca
+// queda con un cuadro roto
 export default function Foto({ producto, w = 400, className = '' }) {
   // guardo QUÉ foto falló y no solo "falló", así si cambian la foto en la planilla
-  // vuelve a intentar con la nueva en vez de quedarse pegado en el emoji
+  // vuelve a intentar con la nueva en vez de quedarse pegado en el respaldo
   const src = producto.foto ? fotoUrl(producto.foto, w) : '';
   const [fallo, setFallo] = useState(null);
+  const dibujo = ilustracionDe(producto.nombre);
+
+  if ((!src || fallo === src) && dibujo) {
+    return (
+      <img
+        className={`foto foto--ilustracion ${className}`}
+        src={dibujo}
+        alt={producto.nombre}
+        loading="lazy"
+        decoding="async"
+        draggable="false"
+      />
+    );
+  }
 
   if (!src || fallo === src) {
     return (

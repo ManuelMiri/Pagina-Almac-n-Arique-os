@@ -20,3 +20,17 @@ export const textoCantidad = (cant, unidad) => {
   if (unidad === 'unidad') return `${n} unid.`;
   return `${n} ${unidad}${cant > 1 ? 's' : ''}`;
 };
+
+// Color de fondo de la foto según la categoría, así el catálogo se ve ordenado por colores.
+// Si llega una categoría nueva desde la planilla, queda con el crema de siempre
+const TINTES = {
+  Abarrotes: '#fbe7b5',
+  'Lácteos y huevos': '#e3ecf8',
+  Panadería: '#f6dcc2',
+  Bebidas: '#fde0e0',
+  'Snacks y dulces': '#fff0c2',
+  Conservas: '#e6efd9',
+  'Aseo y hogar': '#e2f0f3',
+  Cecinas: '#f9dcd6',
+};
+export const tinte = (categoria) => TINTES[categoria] ?? '#f3efe4';

@@ -5,7 +5,7 @@ import { activarTarjeta, desactivarTarjeta, useTarjetaActiva } from '../data/tar
 import ClickSpark from './reactbits/ClickSpark';
 import { CHISPAS } from '../chispas';
 import Foto from './Foto';
-import { clp, etiqueta, paso, precioFinal, textoCantidad } from '../utils';
+import { clp, etiqueta, paso, precioFinal, textoCantidad, tinte } from '../utils';
 
 // El FlipCard se da vuelta con cualquier click o tecla dentro de la tarjeta. Como adelante
 // están los botones de agregar, corto esos eventos aquí para que no lleguen a la tarjeta.
@@ -40,8 +40,10 @@ export default function ProductoCard({ producto, cantidad, onCambiar }) {
       {!hayHoy && <span className="chip chip--no">Agotado</span>}
       <span className="girar" aria-hidden="true">↻</span>
 
-      {/* la foto ocupa todo el ancho de arriba de la tarjeta */}
-      <Foto producto={producto} w={440} className="producto__foto" />
+      {/* la foto ocupa todo el ancho de arriba de la tarjeta, sobre un color según la categoría */}
+      <div className="producto__foto-caja" style={{ background: tinte(producto.categoria) }}>
+        <Foto producto={producto} w={440} className="producto__foto" />
+      </div>
       <h3 className="producto__nombre">{nombre}</h3>
       {nota && <p className="producto__nota">{nota}</p>}
 
