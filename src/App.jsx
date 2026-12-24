@@ -1,15 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import CircularText from './components/reactbits/CircularText';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import RotatingText from './components/reactbits/RotatingText';
-import LogoLoop from './components/reactbits/LogoLoop';
 import AnimatedContent from './components/reactbits/AnimatedContent';
-import DepthText from './components/reactbits/DepthText';
 import GooeyNav from './components/reactbits/GooeyNav';
-
-// Ajustes comunes de DepthText para los títulos de sección: menos capas y menos profundidad
-// que el ejemplo original, porque acá son títulos chicos y no el texto gigante del demo
-const TITULO_3D = { layers: 14, depth: 1.1, tilt: 7, orbitSpeed: 0.12, fontSize: 'clamp(2rem, 6vw, 2.8rem)', fontWeight: 800, className: 'titulo-3d' };
-import MetaBalls from './components/reactbits/MetaBalls';
 import ClickSpark from './components/reactbits/ClickSpark';
 import { CHISPAS } from './chispas';
 import ProductoCard from './components/ProductoCard';
@@ -17,9 +9,19 @@ import Foto from './components/Foto';
 import Carrito from './components/Carrito';
 import { categoriasDe, useProductos } from './data/hoja';
 import { TIENDA } from './data/tienda';
-import { clp } from './utils';
+import { clp, precioFinal, tinte } from './utils';
 import logo from './assets/logo.svg';
 import './App.css';
+
+// La mancha del hero (estilo "máscara" de Divi): tres capas de la misma forma, una dentro de otra
+const MANCHA = 'M421 76c62 40 109 113 115 190 6 79-30 160-91 210-61 51-147 71-226 54-79-17-151-71-182-145-31-75-21-170 28-235 50-66 140-101 222-104 51-2 95 6 134 30z';
+
+// el check verde de los beneficios del hero
+const Check = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12l4 4 10-10" />
+  </svg>
+);
 
 // Guardo el carrito en el navegador para que no se pierda si recargan la página.
 // Va con try/catch porque en modo incógnito a veces el localStorage falla.
@@ -80,43 +82,43 @@ export default function App() {
   }, [productos, categoria, busqueda]);
 
   const cantidadItems = items.length;
+  const totalPedido = items.reduce((t, { producto, cantidad }) => t + precioFinal(producto) * cantidad, 0);
 
-  // El animationSize va según el alto de la pantalla, así que en el celular (angosto y alto)
-  // las manchas quedaban gigantes y tapaban todo. Ahí uso 20 y en pantallas anchas el 13
-  const tamanoManchas = typeof window !== 'undefined' && window.innerWidth < 700 ? 20 : 13;
-  // La mancha que sigue al mouse y el "empujón" al hacer clic solo los dejo con mouse.
-  // En el celular cada toque o scroll hacía saltar las manchas y el fondo parecía titilar
-  const conMouse = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // Efecto de scroll tipo Divi: al bajar, cada capa de la mancha del hero baja a su propia
+  // velocidad, así se "desarma" un poco y da sensación de profundidad. Lo hago con un
+  // requestAnimationFrame para no recalcular en cada evento de scroll, y si la persona tiene
+  // "reducir movimiento" activado, las capas se quedan quietas
+  const heroRef = useRef(null);
+  const capasRef = useRef([]);
+  useEffect(() => {
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let pendiente = false;
+    const mover = () => {
+      pendiente = false;
+      if (!heroRef.current) return;
+      const y = quieto.matches ? 0 : Math.max(0, -heroRef.current.getBoundingClientRect().top);
+      [0.18, 0.36, 0.6].forEach((v, i) => {
+        const capa = capasRef.current[i];
+        if (capa) capa.style.transform = `translateY(${y * v}px)`;
+      });
+    };
+    const alScroll = () => {
+      if (!pendiente) {
+        pendiente = true;
+        requestAnimationFrame(mover);
+      }
+    };
+    window.addEventListener('scroll', alScroll, { passive: true });
+    window.addEventListener('resize', alScroll);
+    mover();
+    return () => {
+      window.removeEventListener('scroll', alScroll);
+      window.removeEventListener('resize', alScroll);
+    };
+  }, []);
 
   return (
     <>
-      {/* Fondo de manchas de React Bits (MetaBalls). Va fijo detrás de todo.
-          - animationSize en 13 (el original trae 30, en celular uso 20): mientras más chico, más cerca se ven
-          - motion "drift": las reparte por toda la pantalla. Con el movimiento por defecto (orbit)
-            daban vueltas al centro y con el zoom se juntaban en una sola mancha gigante
-          - 6 manchas en vez de 15 y gooeyness/stickiness bajos, para que se vean separadas.
-            Con los valores por defecto se pegaban entre ellas y tapaban toda la página
-          - enableTransparency para que se vea el crema de la página detrás y no un fondo negro
-          - manchas en amarillo clarito (el mismo tono del círculo del sello) y la que sigue al
-            mouse en un azul clarito, así combina con la paleta y no tapa el texto */}
-      <div className="fondo" aria-hidden="true">
-        <MetaBalls
-          color="#ffe08a"
-          cursorBallColor="#c9d8ee"
-          animationSize={tamanoManchas}
-          ballCount={6}
-          motion="drift"
-          gooeyness={0.2}
-          stickiness={0.2}
-          speed={0.25}
-          cursorBallSize={2}
-          enableTransparency
-          enableMouseInteraction={conMouse}
-          clickBurst={conMouse}
-          className="fondo__manchas"
-        />
-      </div>
-
       <nav className="nav">
         {/* el logo te devuelve al comienzo de la página */}
         <a
@@ -163,85 +165,118 @@ export default function App() {
           style={{ '--gn-frame': 'rgba(255, 253, 248, 0.85)', '--gn-ink': '#16325c', '--gn-muted': '#4a463d' }}
         />
       </nav>
+      {/* el toldo a rayas, igual que el del logo */}
+      <div className="toldo" aria-hidden="true" />
 
-      <header className="hero">
-        <div className="hero__texto">
-          <p className="hero__kicker"><span aria-hidden="true">🛒</span> <span className="kicker__rubro">Almacén y minimarket · </span>{TIENDA.ubicacion}</p>
-          {/* El título: arriba "Lo del almacén," en 3D (DepthText)
-              y abajo van rotando las frases en el recuadro amarillo, como cartel de oferta (RotatingText) */}
-          <h1 className="hero__titulo">
-            {/* "Lo del almacén," en 3D (DepthText), como los títulos de sección pero más grande */}
-            <DepthText
-              text={TIENDA.titulo}
-              faceColor="#16325c"
-              depthColor="#0a1a33"
-              layers={18}
-              depth={1.3}
-              tilt={7}
-              orbitSpeed={0.12}
-              fontSize="var(--feria-size)"
-              fontWeight={800}
-              className="titulo-3d hero__linea-3d"
-            />
-            <RotatingText texts={TIENDA.frases} className="resaltado" rotationInterval={3200} />
-          </h1>
-          <p className="hero__bajada">
-            Elige lo que necesitas, te armamos el pedido y te lo llevamos a la casa.
-          </p>
-          {/* los dos beneficios como etiquetas, para que se noten sin competir con el título */}
-          <ul className="hero__beneficios">
-            <li><span aria-hidden="true">🧾</span> Precios al día</li>
-            <li><span aria-hidden="true">💵</span> Pago al recibir</li>
-          </ul>
-          <div className="hero__acciones">
-            <a href="#catalogo" className="btn btn--primario">Ver productos</a>
-            <a href="#ofertas" className="btn btn--fantasma">Ver ofertas</a>
-          </div>
+      <header className="hero" ref={heroRef}>
+        {/* Fondo estilo Divi: degradado + patrón de puntos + mancha en capas. Todo decorativo */}
+        <div className="hero__fondo" aria-hidden="true">
+          <div className="hero__patron" />
+          <svg className="hero__mancha" viewBox="0 0 600 600">
+            <g ref={(el) => (capasRef.current[0] = el)}>
+              <path className="capa capa--1" d={MANCHA} fill="#fdeec4" />
+            </g>
+            <g ref={(el) => (capasRef.current[1] = el)}>
+              <g transform="translate(66 66) scale(.78)"><path className="capa capa--2" d={MANCHA} fill="#fde39a" /></g>
+            </g>
+            <g ref={(el) => (capasRef.current[2] = el)}>
+              <g transform="translate(138 138) scale(.54)"><path className="capa capa--3" d={MANCHA} fill="#fbd468" /></g>
+            </g>
+          </svg>
         </div>
 
-        {/* El CircularText de React Bits girando alrededor del logo, como un sello */}
-        {/* AnimatedContent: el sello aparece creciendo un poco al cargar */}
-        <AnimatedContent className="sello" distance={30} scale={0.85} duration={0.9} delay={0.2}>
-          <CircularText text="TU ALMACÉN ✦ DESPACHO A DOMICILIO ✦ " onHover="slowDown" spinDuration={22} className="sello__texto" />
-          {/* al centro del sello va el logo del almacén, sobre un círculo crema */}
-          <div className="sello__centro">
-            <img src={logo} alt="Logo Almacén Ariqueños" width="200" height="220" />
+        <div className="hero__grilla">
+          <div className="hero__texto">
+            <p className="hero__kicker"><span className="kicker__rubro">Almacén y minimarket en </span>{TIENDA.ubicacion}</p>
+            {/* Arriba "Lo del almacén," fijo (con una sombra para darle relieve; antes era el DepthText,
+                pero repetía el texto muchas veces y los lectores de pantalla lo leían todo) y abajo
+                las frases rotando en el recuadro amarillo, como cartel de oferta (RotatingText) */}
+            <h1 className="hero__titulo">
+              <span className="hero__linea">{TIENDA.titulo}</span>
+              <RotatingText texts={TIENDA.frases} className="resaltado" rotationInterval={3200} />
+            </h1>
+            <p className="hero__bajada">
+              Elige lo que necesitas, te armamos el pedido y te lo llevamos a la casa. Pagas al recibir.
+            </p>
+            <div className="hero__acciones">
+              <a href="#catalogo" className="btn btn--primario">Ver productos</a>
+              <a href="#ofertas" className="btn btn--fantasma">Ver ofertas</a>
+            </div>
+            <ul className="hero__beneficios">
+              <li><Check /> Precios al día</li>
+              <li><Check /> Pago al recibir</li>
+              <li><Check /> Pedido por WhatsApp</li>
+            </ul>
           </div>
-        </AnimatedContent>
+
+          {/* A la derecha: el logo en su círculo y adelante una tarjeta con un pedido de ejemplo,
+              así se entiende al tiro cómo funciona. Dice "Ejemplo" para que nadie crea que es real */}
+          <AnimatedContent className="hero__escena" distance={30} scale={0.92} duration={0.9} delay={0.15}>
+            <div className="hero__logo">
+              <img src={logo} alt="Logo Almacén Ariqueños" width="200" height="220" />
+            </div>
+            <div className="pedido-ejemplo" aria-label="Ejemplo de pedido por WhatsApp">
+              <p className="pedido-ejemplo__titulo">Ejemplo de pedido</p>
+              <div className="pedido-ejemplo__burbuja">
+                <strong>¡Hola! Quiero:</strong>
+                <span><span>2 × Leche entera</span><span>$2.380</span></span>
+                <span><span>1 kg Marraqueta</span><span>$2.200</span></span>
+                <span><span>1 × Aceite vegetal</span><span>$2.490</span></span>
+                <span className="pedido-ejemplo__total"><span>Total</span><span>$7.070</span></span>
+              </div>
+              <p className="pedido-ejemplo__estado">
+                <svg width="18" height="12" viewBox="0 0 24 14" fill="none" stroke="#2f80ed" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M1 7l4 4 8-9M9 11l1 1 9-10" /></svg>
+                Pedido enviado
+              </p>
+            </div>
+          </AnimatedContent>
+        </div>
+
+        {/* divisor de ola (como los de Divi) que entra en la franja azul de ofertas */}
+        <svg className="hero__ola" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 50 C240 10 420 10 720 40 C1020 70 1200 70 1440 30 V80 H0Z" fill={ofertas.length ? '#16325c' : '#f7f4ec'} />
+        </svg>
       </header>
 
       {ofertas.length > 0 && (
         <section id="ofertas" className="ofertas">
-          <AnimatedContent distance={40}>
-          <h2>
-            <DepthText text="Ofertas" faceColor="#d62828" depthColor="#7a1414" {...TITULO_3D} />
-          </h2>
-          {/* las ofertas pasan en una cinta infinita (LogoLoop): salen por un lado y entran por el otro.
-              Se frena cuando pasas el mouse o el dedo, para poder tocar la que quieres */}
-          <LogoLoop speed={45} gap={14} ariaLabel="Ofertas">
-            {/* estas tarjetas también son botones de agregar, así que les pongo las mismas chispas */}
-            {ofertas.map((p) => (
-              <ClickSpark key={p.id} {...CHISPAS} sparkColor={['#ffffff', '#ffd25e']} className="oferta__chispa">
-                <button className="oferta" onClick={() => cambiarCantidad(p, (carrito[p.id] ?? 0) + 1)}>
-                  <Foto producto={p} w={140} className="oferta__foto" />
-                  <span className="oferta__nombre">{p.nombre}</span>
-                  <span className="oferta__precio">
-                    <s>{clp(p.precio)}</s> {clp(p.oferta)}
-                  </span>
-                  <span className="oferta__mas">+ Agregar</span>
-                </button>
-              </ClickSpark>
-            ))}
-          </LogoLoop>
-          </AnimatedContent>
+          <div className="ofertas__dentro">
+            <AnimatedContent distance={40}>
+              <h2>Ofertas</h2>
+            </AnimatedContent>
+            {/* las ofertas en una grilla de tarjetas blancas, con lo que te ahorras bien a la vista */}
+            <div className="ofertas__grilla">
+              {ofertas.map((p) => (
+                <div key={p.id} className="oferta">
+                  <div className="oferta__foto-caja" style={{ background: tinte(p.categoria) }}>
+                    <Foto producto={p} w={140} className="oferta__foto" />
+                  </div>
+                  <div className="oferta__info">
+                    <span className="oferta__nombre">{p.nombre}</span>
+                    <span className="oferta__precio">
+                      <s>{clp(p.precio)}</s> <strong>{clp(p.oferta)}</strong>
+                    </span>
+                    <span className="oferta__ahorro">Ahorras {clp(p.precio - p.oferta)}</span>
+                  </div>
+                  <ClickSpark {...CHISPAS} sparkColor={['#16325c', '#f7b801']} className="oferta__chispa">
+                    <button
+                      className="oferta__mas"
+                      onClick={() => cambiarCantidad(p, (carrito[p.id] ?? 0) + 1)}
+                      aria-label={`Agregar ${p.nombre}`}
+                    >
+                      +
+                    </button>
+                  </ClickSpark>
+                </div>
+              ))}
+            </div>
+          </div>
         </section>
       )}
 
       <main id="catalogo" className="catalogo">
         <AnimatedContent className="catalogo__top" distance={40}>
-          <h2>
-            <DepthText text="Catálogo" faceColor="#16325c" depthColor="#0a1a33" {...TITULO_3D} />
-          </h2>
+          <h2>Catálogo</h2>
           <input
             className="buscador"
             type="search"
@@ -280,31 +315,36 @@ export default function App() {
 
       <AnimatedContent as="section" className="como" distance={50}>
         <h2>¿Cómo funciona?</h2>
-        <ol>
-          <li><strong>Arma tu pedido</strong> con lo que necesites.</li>
-          <li><strong>Envíalo por WhatsApp</strong> y te confirmamos el total.</li>
-          <li><strong>Recíbelo en tu casa</strong> o retíralo en el local. Pagas al recibir.</li>
+        {/* los tres pasos en una franja amarilla, cada uno con su número */}
+        <ol className="como__pasos">
+          <li><span className="como__num">1</span><strong>Arma tu pedido</strong>Suma lo que necesites desde el catálogo.</li>
+          <li><span className="como__num">2</span><strong>Envíalo por WhatsApp</strong>Te confirmamos el total.</li>
+          <li><span className="como__num">3</span><strong>Recíbelo en tu casa</strong>O retíralo en el local. Pagas al recibir.</li>
         </ol>
       </AnimatedContent>
 
-      <AnimatedContent as="footer" id="contacto" className="pie" distance={30}>
-        <div>
-          <strong>{TIENDA.nombre}</strong>
-          <p>{TIENDA.direccion}</p>
-          <p>{TIENDA.horario}</p>
-          <a className="pie__equipo" href={TIENDA.caja} rel="nofollow noreferrer">Acceso equipo</a>
+      <footer id="contacto" className="pie">
+        <div className="pie__dentro">
+          <div>
+            <strong>{TIENDA.nombre}</strong>
+            <p>{TIENDA.direccion} · {TIENDA.horario}</p>
+            <a className="pie__equipo" href={TIENDA.caja} rel="nofollow noreferrer">Acceso equipo</a>
+          </div>
+          <div className="pie__links">
+            <a className="pie__wsp" href={`https://wa.me/${TIENDA.whatsapp}`} target="_blank" rel="noreferrer">Escríbenos por WhatsApp</a>
+            <a className="pie__ig" href={`https://instagram.com/${TIENDA.instagram}`} target="_blank" rel="noreferrer">Instagram</a>
+          </div>
         </div>
-        <div className="pie__links">
-          <a href={`https://wa.me/${TIENDA.whatsapp}`} target="_blank" rel="noreferrer">WhatsApp</a>
-          <a href={`https://instagram.com/${TIENDA.instagram}`} target="_blank" rel="noreferrer">Instagram</a>
-        </div>
-      </AnimatedContent>
+      </footer>
 
       {/* botón flotante en el celular para abrir el pedido sin subir hasta arriba */}
       {cantidadItems > 0 && !abierto && (
-        <button className="flotante" onClick={() => setAbierto(true)}>
-          Ver pedido · {cantidadItems} {cantidadItems === 1 ? 'producto' : 'productos'}
-        </button>
+        <div className="flotante">
+          <span>
+            {cantidadItems} {cantidadItems === 1 ? 'producto' : 'productos'} · <strong>{clp(totalPedido)}</strong>
+          </span>
+          <button className="flotante__btn" onClick={() => setAbierto(true)}>Ver pedido</button>
+        </div>
       )}
 
       <Carrito
